@@ -55,21 +55,14 @@ get_current_time_in_seconds :: () -> float64
     return curr_timestamp.seconds + curr_timestamp.nanoseconds / 1000000000.0;
 }
 
-get_terrain_has_tile :: (terrain: []bool, width: int, height: int, x: int, y: int) -> int
+get_terrain_has_tile :: (terrain: []int, width: int, height: int, x: int, y: int) -> int
 {
     if (x >= width || y >= height)
     {
         return 0;
     }
 
-    if (terrain[y * width + x])
-    {
-        return 1;
-    }
-    else
-    {
-        return 0;
-    }
+    return terrain[y * width + x];
 }
 
 load_resource :: (resources: *Resources)
@@ -87,7 +80,7 @@ load_resource :: (resources: *Resources)
     // 12:11 13:11 14:11 15:11
     //    00    10    01    11
     
-    paths := string.[ // 10 is empty (and for not used)
+    paths := string.[
         "kenney_piratepack/PNG/Default size/Tiles/tile_73.png", // 0000 0  empty
         "kenney_piratepack/PNG/Default size/Tiles/tile_03.png", // 0001 1  bot left filled
         "kenney_piratepack/PNG/Default size/Tiles/tile_01.png", // 0010 2  bot right filled
@@ -129,15 +122,15 @@ main :: ()
 
     terrain_width :: 8;
     terrain_height :: 8;
-    terrain: [terrain_width * terrain_height]bool = .[ 
-        false, false, false, false, false, false, false, false,
-        false, false, false, false, false, false, false, false,
-        false, false, true,  true,  true,  true,  false, false,
-        false, false, true,  true,  true,  true,  false, false,
-        false, false, true,  true,  true,  true,  false, false,
-        false, false, false, false, false, false, false, false,
-        false, false, false, false, false, false, false, false,
-        false, false, false, false, false, false, false, false
+    terrain: [terrain_width * terrain_height]int = .[ 
+        0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 1, 0, 0, 0, 0,
+        0, 1, 1, 1, 1, 1, 0, 0,
+        0, 0, 1, 1, 1, 0, 0, 0,
+        0, 0, 1, 1, 1, 1, 0, 0,
+        0, 0, 0, 1, 1, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0
     ];
 
     player: Player = .{ pos = .{100, 100}, size = .{-1, 100}, velocity = 0 };
