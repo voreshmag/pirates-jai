@@ -15,11 +15,11 @@ Player :: struct {
 }
 
 Settings :: struct {
-    acceleration: float32 = 20;
+    acceleration: float32 = 25;
     deacceleration: float32 = 50;
     max_speed: float32 = 50;
-    max_angular_velocity: float32 = PI * 2;
-    angular_acceleration: float32 = PI / 4;
+    max_angular_velocity: float32 = PI / 8;
+    angular_acceleration: float32 = PI / 8;
     angular_deacceleration: float32 = PI / 4;
 }
 
@@ -155,9 +155,6 @@ main :: () {
 
         clear_render_target(0.1, 0.1, 0.15, 1);
         
-        // x, y, width, height, ok := get_dimensions(window, false);
-        // draw_text(font, 100, 300, "Hello");
-
         set_shader_for_images(*player_texture);
 
         p0, p1, p2, p3 := get_rotated_vertices(
@@ -167,7 +164,22 @@ main :: () {
         );
 
         immediate_quad(p0, p1, p2, p3, .{ 1, 1, 1, 1 });
-      
+
+        // **************** 
+        {
+            win_x, win_y, win_width, win_height, ok := get_dimensions(window, false);
+
+            builder: String_Builder;
+            print_to_builder(*builder, "x% y% w% h%", win_x, win_y, win_width, win_height);
+            text_str := builder_to_string(*builder);
+            defer free(text_str);
+
+            text_padding :: 32;
+            text_width := prepare_text(font, text_str);
+            draw_text(font, win_width - text_padding - text_width, win_height - text_padding, text_str);
+        }
+        // **************** 
+
         // set_shader_for_color();
 
         // dbg_point_size :: Vector2.{8,8};
