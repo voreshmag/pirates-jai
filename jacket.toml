@@ -1,0 +1,5 @@
+[project]
+entry = ["build.jai"]
+
+[toolchain]
+version = "0.45.0"
