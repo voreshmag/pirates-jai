@@ -71,12 +71,12 @@ main :: ()
 
     curr_time: float64 = get_current_time_in_seconds();
     last_time: float64 = 0;
-    delta_time: float64 = 0;
+    delta_time: float32 = 0;
 
     while true 
     {
         curr_time = get_current_time_in_seconds();
-        delta_time = curr_time - last_time;
+        delta_time = cast(float32) (curr_time - last_time);
         last_time = curr_time;
 
         update_window_events();
@@ -91,7 +91,7 @@ main :: ()
                 
         if input_button_states[Key_Code.ARROW_UP] & .DOWN || input_button_states[#char "W"] & .DOWN
         {
-            player.velocity += settings.acceleration * cast(float32) delta_time;
+            player.velocity += settings.acceleration * delta_time;
             if (player.velocity > settings.max_speed)
             {
                 player.velocity = settings.max_speed;
@@ -99,7 +99,7 @@ main :: ()
         }
         else if input_button_states[Key_Code.ARROW_DOWN] & .DOWN || input_button_states[#char "S"] & .DOWN
         {
-            player.velocity -= settings.acceleration * cast(float32) delta_time;
+            player.velocity -= settings.acceleration * delta_time;
             if (player.velocity < -settings.max_speed)
             {
                 player.velocity = -settings.max_speed;
@@ -109,11 +109,11 @@ main :: ()
         {
             if (player.velocity > 0)
             {
-                player.velocity -= settings.deacceleration * cast(float32) delta_time;
+                player.velocity -= settings.deacceleration * delta_time;
             }
             else if (player.velocity < 0)
             {
-                player.velocity += settings.deacceleration * cast(float32) delta_time;
+                player.velocity += settings.deacceleration * delta_time;
             }
 
             if abs(player.velocity) < 0.1
@@ -124,21 +124,21 @@ main :: ()
 
         if input_button_states[Key_Code.ARROW_LEFT] & .DOWN || input_button_states[#char "A"] & .DOWN
         {
-            player.angular_velocity += settings.angular_acceleration * cast(float32) delta_time;
+            player.angular_velocity += settings.angular_acceleration * delta_time;
         }
         else if input_button_states[Key_Code.ARROW_RIGHT] & .DOWN || input_button_states[#char "D"] & .DOWN
         {
-            player.angular_velocity -= settings.angular_acceleration * cast(float32) delta_time;
+            player.angular_velocity -= settings.angular_acceleration * delta_time;
         }
         else
         {
             if (player.angular_velocity > 0)
             {
-                player.angular_velocity -= settings.angular_deacceleration * cast(float32) delta_time;
+                player.angular_velocity -= settings.angular_deacceleration * delta_time;
             }
             else if (player.angular_velocity < 0)
             {
-                player.angular_velocity += settings.angular_deacceleration * cast(float32) delta_time;
+                player.angular_velocity += settings.angular_deacceleration * delta_time;
             }
 
             if abs(player.angular_velocity) < 0.1
@@ -149,10 +149,10 @@ main :: ()
 
         if (abs(player.angular_velocity) > 0)
         {
-            player.dir = rotate(player.dir, player.angular_velocity * cast(float32) delta_time);
+            player.dir = rotate(player.dir, player.angular_velocity * delta_time);
         }
 
-        player.pos = player.pos + player.dir * player.velocity * cast(float32) delta_time;
+        player.pos = player.pos + player.dir * player.velocity * delta_time;
         
         update_window(window);
 
@@ -160,6 +160,7 @@ main :: ()
         
         set_shader_for_images(*player_texture);
 
+        // DRAW SHIP
         p0, p1, p2, p3 := get_rotated_vertices(
             player.pos,
             player.size,
@@ -167,20 +168,21 @@ main :: ()
         );
 
         immediate_quad(p0, p1, p2, p3, .{ 1, 1, 1, 1 });
+        // DRAW SHIP
 
-        // DEBUG TEXTS 
-        {
-            win_x, win_y, win_width, win_height, ok := get_dimensions(window, false);
+        // DRAW DEBUG TEXTS 
+        win_x, win_y, win_width, win_height, ok := get_dimensions(window, false);
 
-            builder: String_Builder;
-            builder.allocator = temp;
-            print_to_builder(*builder, "x% y% w% h% t%", win_x, win_y, win_width, win_height, get_current_time_in_seconds());
-            text_str := builder_to_string(*builder);
+        builder: String_Builder;
+        builder.allocator = temp;
+        print_to_builder(*builder, "x% y% w% h%", win_x, win_y, win_width, win_height);
+        text_str := builder_to_string(*builder);
 
-            text_padding :: 32;
-            text_width := prepare_text(font, text_str);
-            draw_text(font, win_width - text_padding - text_width, win_height - text_padding, text_str);
-        }
+        text_padding :: 32;
+        text_width := prepare_text(font, text_str);
+        text_height := get_baseline_height(font);
+        draw_text(font, win_width - text_padding - text_width, win_height - text_padding - text_height, text_str);
+        // DRAW DEBUG TEXTS 
 
         swap_buffers(window);
         
