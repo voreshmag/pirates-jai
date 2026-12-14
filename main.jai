@@ -25,6 +25,12 @@ Settings :: struct
     angular_deacceleration: float32 = PI / 4;
 }
 
+Resources :: struct
+{
+    ship_texture: Texture;
+    sand_tileset: [16] Texture;
+}
+
 get_rotated_vertices :: (origin: Vector2, size: Vector2, angle: float32) -> Vector2, Vector2, Vector2, Vector2 
 {
     c := cos(angle);
@@ -49,25 +55,93 @@ get_current_time_in_seconds :: () -> float64
     return curr_timestamp.seconds + curr_timestamp.nanoseconds / 1000000000.0;
 }
 
+get_terrain_has_tile :: (terrain: []bool, width: int, height: int, x: int, y: int) -> int
+{
+    if (x >= width || y >= height)
+    {
+        return 0;
+    }
+
+    if (terrain[y * width + x])
+    {
+        return 1;
+    }
+    else
+    {
+        return 0;
+    }
+}
+
+load_resource :: (resources: *Resources)
+{
+    texture_loaded := texture_load_from_file(*resources.ship_texture, "kenney_piratepack/PNG/Retina/Ships/ship (1).png", srgb = false, build_mipmaps = false);
+    assert(texture_loaded);
+
+    // Tileset:
+    //  0:00  1:00  2:00  3:00
+    //    00    10    01    11
+    //  4:01  5:01  6:01  7:01
+    //    00    10    01    11
+    //  8:10  9:10 10:10 11:10
+    //    00    10    01    11
+    // 12:11 13:11 14:11 15:11
+    //    00    10    01    11
+    
+    paths := string.[ // 10 is empty (and for not used)
+        "kenney_piratepack/PNG/Default size/Tiles/tile_73.png", // 0000 0  empty
+        "kenney_piratepack/PNG/Default size/Tiles/tile_03.png", // 0001 1  bot left filled
+        "kenney_piratepack/PNG/Default size/Tiles/tile_01.png", // 0010 2  bot right filled
+        "kenney_piratepack/PNG/Default size/Tiles/tile_02.png", // 0011 3  bot filled
+        "kenney_piratepack/PNG/Default size/Tiles/tile_33.png", // 0100 4  top right filled
+        "kenney_piratepack/PNG/Default size/Tiles/tile_73.png", // 0101 5  (NOT USED) 
+        "kenney_piratepack/PNG/Default size/Tiles/tile_17.png", // 0110 6  right filled
+        "kenney_piratepack/PNG/Default size/Tiles/tile_21.png", // 0111 7  top left NOT filled
+        "kenney_piratepack/PNG/Default size/Tiles/tile_35.png", // 1000 8  top left filled
+        "kenney_piratepack/PNG/Default size/Tiles/tile_19.png", // 1001 9  left filled
+        "kenney_piratepack/PNG/Default size/Tiles/tile_73.png", // 1010 10 (NOT USED)
+        "kenney_piratepack/PNG/Default size/Tiles/tile_20.png", // 1011 11 top right NOT filled
+        "kenney_piratepack/PNG/Default size/Tiles/tile_34.png", // 1100 12 top filled
+        "kenney_piratepack/PNG/Default size/Tiles/tile_04.png", // 1101 13 bottom right NOT filled
+        "kenney_piratepack/PNG/Default size/Tiles/tile_05.png", // 1110 14 bottom left NOT filled
+        "kenney_piratepack/PNG/Default size/Tiles/tile_68.png"  // 1111 15 filled
+    ];
+
+    for path,i : paths
+    {
+        texture_loaded = texture_load_from_file(*resources.sand_tileset[i], path, srgb = false, build_mipmaps = false);
+        assert(texture_loaded);
+    }
+}
+
 main :: () 
 {
     window := create_window(800, 600, "hello");
+    assert(window != WT.INVALID_WINDOW);
+
     set_render_target(window);
 
     font := load_font("", "Roboto-Regular.ttf", 28);
 
-    player_texture: Texture;
-    player: Player = .{ pos = .{100, 100}, size = .{-1, 100}, velocity = 0 };
     settings: Settings;
 
-    if !texture_load_from_file(*player_texture, "kenney_piratepack/PNG/Retina/Ships/ship (1).png", srgb = true, build_mipmaps = false)
-    {
-        return;
-    }
+    resources: Resources;
+    load_resource(*resources);
 
-    player.size.x = player.size.y * player_texture.width / player_texture.height; // size is driven by height
+    terrain_width :: 8;
+    terrain_height :: 8;
+    terrain: [terrain_width * terrain_height]bool = .[ 
+        false, false, false, false, false, false, false, false,
+        false, false, false, false, false, false, false, false,
+        false, false, true,  true,  true,  true,  false, false,
+        false, false, true,  true,  true,  true,  false, false,
+        false, false, true,  true,  true,  true,  false, false,
+        false, false, false, false, false, false, false, false,
+        false, false, false, false, false, false, false, false,
+        false, false, false, false, false, false, false, false
+    ];
 
-    assert(window != WT.INVALID_WINDOW);
+    player: Player = .{ pos = .{100, 100}, size = .{-1, 100}, velocity = 0 };
+    player.size.x = player.size.y * resources.ship_texture.width / resources.ship_texture.height; // size is driven by height
 
     curr_time: float64 = get_current_time_in_seconds();
     last_time: float64 = 0;
@@ -157,10 +231,50 @@ main :: ()
         update_window(window);
 
         clear_render_target(0.1, 0.1, 0.15, 1);
-        
-        set_shader_for_images(*player_texture);
+       
+        // DRAW_TILESET
+        tile_size :: 50;
+
+        for y: 0..terrain_height - 1
+        {
+            for x: 0..terrain_width - 1
+            {
+                // lookup-table:
+                // 1        | 1         | 1            | 1
+                // top left | top right | bottom right | bottom left
+
+                left_bot := get_terrain_has_tile(terrain, terrain_width, terrain_height, x, y);
+                right_bot := get_terrain_has_tile(terrain, terrain_width, terrain_height, x + 1, y);
+                right_top := get_terrain_has_tile(terrain, terrain_width, terrain_height, x + 1, y + 1);
+                left_top := get_terrain_has_tile(terrain, terrain_width, terrain_height, x, y + 1);
+
+                lookup_index: int = 
+                      (left_top  << 3) 
+                    | (right_top << 2) 
+                    | (right_bot << 1) 
+                    | (left_bot  << 0);
+
+                set_shader_for_images(*resources.sand_tileset[lookup_index]);
+
+                alpha := 1.0;
+                if lookup_index == 0 || lookup_index == 5 || lookup_index == 10
+                {
+                    alpha = 0.0;
+                }
+
+                immediate_quad(
+                    cast(float) x * tile_size, 
+                    cast(float) y * tile_size, 
+                    cast(float) x * tile_size + tile_size, 
+                    cast(float) y * tile_size + tile_size, 
+                    .{ 1, 1, 1, alpha });
+            }
+        }
+        // DRAW_TILESET
 
         // DRAW SHIP
+        set_shader_for_images(*resources.ship_texture);
+        
         p0, p1, p2, p3 := get_rotated_vertices(
             player.pos,
             player.size,
