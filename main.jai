@@ -6,7 +6,8 @@
 #import "Extensions/Linear";
 #import "Extensions/Time";
 
-Player :: struct {
+Player :: struct 
+{
     pos: Vector2;
     size: Vector2;
     dir: Vector2 = .{ 0, 1 };
@@ -14,7 +15,8 @@ Player :: struct {
     angular_velocity: float32;
 }
 
-Settings :: struct {
+Settings :: struct 
+{
     acceleration: float32 = 25;
     deacceleration: float32 = 50;
     max_speed: float32 = 50;
@@ -23,7 +25,8 @@ Settings :: struct {
     angular_deacceleration: float32 = PI / 4;
 }
 
-get_rotated_vertices :: (origin: Vector2, size: Vector2, angle: float32) -> Vector2, Vector2, Vector2, Vector2 {
+get_rotated_vertices :: (origin: Vector2, size: Vector2, angle: float32) -> Vector2, Vector2, Vector2, Vector2 
+{
     c := cos(angle);
     s := sin(angle);
 
@@ -40,8 +43,14 @@ get_rotated_vertices :: (origin: Vector2, size: Vector2, angle: float32) -> Vect
     return r0, r1, r2, r3;
 }
 
-// TODO: 2 arenas
-main :: () {
+get_current_time_in_seconds :: () -> float64
+{
+    curr_timestamp, error := timestamp_now();
+    return curr_timestamp.seconds + curr_timestamp.nanoseconds / 1000000000.0;
+}
+
+main :: () 
+{
     window := create_window(800, 600, "hello");
     set_render_target(window);
 
@@ -60,21 +69,15 @@ main :: () {
 
     assert(window != WT.INVALID_WINDOW);
 
-    // ================
-    curr_timestamp, error := timestamp_now();
-    curr_time: float64 = curr_timestamp.seconds + curr_timestamp.nanoseconds / 1000000000.0; // in seconds
+    curr_time: float64 = get_current_time_in_seconds();
     last_time: float64 = 0;
     delta_time: float64 = 0;
-    // ================
 
     while true 
     {
-        // ================
-        curr_timestamp, error = timestamp_now();
-        curr_time = curr_timestamp.seconds + curr_timestamp.nanoseconds / 1000000000.0; // in seconds
+        curr_time = get_current_time_in_seconds();
         delta_time = curr_time - last_time;
         last_time = curr_time;
-        // ================
 
         update_window_events();
         
@@ -165,28 +168,22 @@ main :: () {
 
         immediate_quad(p0, p1, p2, p3, .{ 1, 1, 1, 1 });
 
-        // **************** 
+        // DEBUG TEXTS 
         {
             win_x, win_y, win_width, win_height, ok := get_dimensions(window, false);
 
             builder: String_Builder;
-            print_to_builder(*builder, "x% y% w% h%", win_x, win_y, win_width, win_height);
+            builder.allocator = temp;
+            print_to_builder(*builder, "x% y% w% h% t%", win_x, win_y, win_width, win_height, get_current_time_in_seconds());
             text_str := builder_to_string(*builder);
-            defer free(text_str);
 
             text_padding :: 32;
             text_width := prepare_text(font, text_str);
             draw_text(font, win_width - text_padding - text_width, win_height - text_padding, text_str);
         }
-        // **************** 
-
-        // set_shader_for_color();
-
-        // dbg_point_size :: Vector2.{8,8};
-        // pos0 := player.pos - dbg_point_size / 2.0;
-        // pos1 := player.pos + dbg_point_size / 2.0;
-        // immediate_quad(pos0.x, pos0.y, pos1.x, pos1.y, .{ 1, 0, 0, 1 });
 
         swap_buffers(window);
+        
+        reset_temporary_storage();
     }
 }
