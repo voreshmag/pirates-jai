@@ -21,9 +21,9 @@ Settings :: struct
     acceleration: float32 = 25;
     deacceleration: float32 = 35;
     max_speed: float32 = 75;
-    max_angular_velocity: float32 = PI / 12.0;
-    angular_acceleration: float32 = PI / 12.0;
-    angular_deacceleration: float32 = PI / 2.0;
+    max_angular_velocity: float32 = PI / 8.0;
+    angular_acceleration: float32 = PI / 8.0;
+    angular_deacceleration: float32 = PI / 6.0;
 }
 
 Resources :: struct
@@ -72,7 +72,7 @@ load_resource :: (resources: *Resources)
     texture_loaded := texture_load_from_file(*resources.ship_texture, "kenney_piratepack/PNG/Retina/Ships/ship (1).png", srgb = false, build_mipmaps = false);
     assert(texture_loaded);
 
-    texture_loaded = texture_load_from_file(*resources.water_tile, "kenney_piratepack/PNG/Default size/Tiles/tile_73.png", srgb = false, build_mipmaps = false);
+    texture_loaded = texture_load_from_file(*resources.water_tile, "kenney_piratepack/PNG/Retina/Tiles/tile_73.png", srgb = false, build_mipmaps = false);
     assert(texture_loaded);
 
     // Tileset:
@@ -86,22 +86,22 @@ load_resource :: (resources: *Resources)
     //    00    10    01    11
     
     paths := string.[
-        "kenney_piratepack/PNG/Default size/Tiles/tile_73.png", // 0000 0  empty
-        "kenney_piratepack/PNG/Default size/Tiles/tile_03.png", // 0001 1  bot left filled
-        "kenney_piratepack/PNG/Default size/Tiles/tile_01.png", // 0010 2  bot right filled
-        "kenney_piratepack/PNG/Default size/Tiles/tile_02.png", // 0011 3  bot filled
-        "kenney_piratepack/PNG/Default size/Tiles/tile_33.png", // 0100 4  top right filled
-        "kenney_piratepack/PNG/Default size/Tiles/tile_73.png", // 0101 5  (NOT USED) 
-        "kenney_piratepack/PNG/Default size/Tiles/tile_17.png", // 0110 6  right filled
-        "kenney_piratepack/PNG/Default size/Tiles/tile_21.png", // 0111 7  top left NOT filled
-        "kenney_piratepack/PNG/Default size/Tiles/tile_35.png", // 1000 8  top left filled
-        "kenney_piratepack/PNG/Default size/Tiles/tile_19.png", // 1001 9  left filled
-        "kenney_piratepack/PNG/Default size/Tiles/tile_73.png", // 1010 10 (NOT USED)
-        "kenney_piratepack/PNG/Default size/Tiles/tile_20.png", // 1011 11 top right NOT filled
-        "kenney_piratepack/PNG/Default size/Tiles/tile_34.png", // 1100 12 top filled
-        "kenney_piratepack/PNG/Default size/Tiles/tile_04.png", // 1101 13 bottom right NOT filled
-        "kenney_piratepack/PNG/Default size/Tiles/tile_05.png", // 1110 14 bottom left NOT filled
-        "kenney_piratepack/PNG/Default size/Tiles/tile_68.png"  // 1111 15 filled
+        "kenney_piratepack/PNG/Retina/Tiles/tile_73.png", // 0000 0  empty
+        "kenney_piratepack/PNG/Retina/Tiles/tile_03.png", // 0001 1  bot left filled
+        "kenney_piratepack/PNG/Retina/Tiles/tile_01.png", // 0010 2  bot right filled
+        "kenney_piratepack/PNG/Retina/Tiles/tile_02.png", // 0011 3  bot filled
+        "kenney_piratepack/PNG/Retina/Tiles/tile_33.png", // 0100 4  top right filled
+        "kenney_piratepack/PNG/Retina/Tiles/tile_73.png", // 0101 5  (NOT USED) 
+        "kenney_piratepack/PNG/Retina/Tiles/tile_17.png", // 0110 6  right filled
+        "kenney_piratepack/PNG/Retina/Tiles/tile_21.png", // 0111 7  top left NOT filled
+        "kenney_piratepack/PNG/Retina/Tiles/tile_35.png", // 1000 8  top left filled
+        "kenney_piratepack/PNG/Retina/Tiles/tile_19.png", // 1001 9  left filled
+        "kenney_piratepack/PNG/Retina/Tiles/tile_73.png", // 1010 10 (NOT USED)
+        "kenney_piratepack/PNG/Retina/Tiles/tile_20.png", // 1011 11 top right NOT filled
+        "kenney_piratepack/PNG/Retina/Tiles/tile_34.png", // 1100 12 top filled
+        "kenney_piratepack/PNG/Retina/Tiles/tile_04.png", // 1101 13 bottom right NOT filled
+        "kenney_piratepack/PNG/Retina/Tiles/tile_05.png", // 1110 14 bottom left NOT filled
+        "kenney_piratepack/PNG/Retina/Tiles/tile_68.png"  // 1111 15 filled
     ];
 
     for path,i : paths
@@ -209,10 +209,18 @@ main :: ()
         if input_button_states[Key_Code.ARROW_LEFT] & .DOWN || input_button_states[#char "A"] & .DOWN
         {
             player.angular_velocity += settings.angular_acceleration * delta_time;
+            if (player.angular_velocity > settings.max_angular_velocity)
+            {
+                player.angular_velocity = settings.max_angular_velocity;
+            }
         }
         else if input_button_states[Key_Code.ARROW_RIGHT] & .DOWN || input_button_states[#char "D"] & .DOWN
         {
             player.angular_velocity -= settings.angular_acceleration * delta_time;
+            if (player.angular_velocity < -settings.max_angular_velocity)
+            {
+                player.angular_velocity = -settings.max_angular_velocity;
+            }
         }
         else
         {
