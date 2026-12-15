@@ -55,6 +55,7 @@ Resources :: struct
     water_tile: Texture;
     cannon_ball: Texture;
     splash_circle: Texture;
+    gradient_line: Texture;
 }
 
 get_rotated_vertices :: (origin: Vector2, size: Vector2, angle: float32) -> Vector2, Vector2, Vector2, Vector2 
@@ -103,6 +104,9 @@ load_resource :: (resources: *Resources)
     assert(texture_loaded);
 
     texture_loaded = texture_load_from_file(*resources.splash_circle, "kenney_particle-pack/PNG (Transparent)/circle_03.png", srgb = false, build_mipmaps = false);
+    assert(texture_loaded);
+    
+    texture_loaded = texture_load_from_file(*resources.gradient_line, "kenney_particle-pack/PNG (Transparent)/trace_07.png", srgb = false, build_mipmaps = false);
     assert(texture_loaded);
 
     // Tileset:
@@ -436,12 +440,44 @@ main :: ()
         // DRAW CANNON BALLS
 
         // DRAW SHIP
+        player_angle := to_angle(Vec2.{ player.dir.x, player.dir.y }) - PI / 2;
+        
+        {
+            if abs(player.velocity) > 0
+            {
+                scale := abs(player.velocity) / settings.max_speed * 100 /* basic velocity */;
+
+                set_shader_for_images(*resources.gradient_line);
+
+                horizontal_offset := player.size.x * 0.5 - 20;
+                vertical_offset := player.velocity / abs(player.velocity) * 30;
+                left_pos := player.pos + Vector2.{ -player.dir.y, player.dir.x } * horizontal_offset - player.dir * vertical_offset;
+                right_pos := player.pos + Vector2.{ player.dir.y, -player.dir.x } * horizontal_offset - player.dir * vertical_offset;
+
+                p0, p1, p2, p3 := get_rotated_vertices(
+                    left_pos,
+                    Vector2.{ 100, scale },
+                    player_angle
+                );
+
+                immediate_quad(p0, p1, p2, p3, .{ 0.7, 0.9, 1, 1 });
+                
+                p0, p1, p2, p3 = get_rotated_vertices(
+                    right_pos,
+                    Vector2.{ 100, scale },
+                    player_angle
+                );
+
+                immediate_quad(p0, p1, p2, p3, .{ 0.7, 0.9, 1, 1 });
+            }
+        }
+
         set_shader_for_images(*resources.ship_texture);
         
         p0, p1, p2, p3 := get_rotated_vertices(
             player.pos,
             player.size,
-            to_angle(Vec2.{ player.dir.x, player.dir.y }) - PI / 2
+            player_angle
         );
 
         immediate_quad(p0, p1, p2, p3, .{ 1, 1, 1, 1 });
