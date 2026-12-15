@@ -5,6 +5,7 @@
 #import "Math";
 #import "Extensions/Linear";
 #import "Extensions/Time";
+#import "Extensions/Noise";
 
 Player :: struct 
 {
@@ -124,18 +125,30 @@ main :: ()
     resources: Resources;
     load_resource(*resources);
 
-    terrain_width :: 8;
-    terrain_height :: 8;
-    terrain: [terrain_width * terrain_height]int = .[ 
-        0, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 1, 0, 0, 0, 0,
-        0, 1, 1, 1, 1, 1, 0, 0,
-        0, 0, 1, 1, 1, 0, 0, 0,
-        0, 0, 1, 1, 1, 1, 0, 0,
-        0, 0, 0, 1, 1, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0,
-        0, 0, 0, 0, 0, 0, 0, 0
-    ];
+    terrain_width :: 32;
+    terrain_height :: 32;
+
+    terrain_seed :: 1;
+    terrain: [terrain_width * terrain_height]int;
+    terrain_noise := make_noise(terrain_seed);
+    terrain_noise_threshold := 0.2;
+    terrain_noise_scale := 2.5;
+    for y: 0..terrain_height - 1
+    {
+        for x: 0..terrain_width - 1
+        {
+            noise_val := gradient_noise(*terrain_noise, Vec2.{ cast(float32) x / terrain_width * terrain_noise_scale, cast(float32) y / terrain_height * terrain_noise_scale });
+            if (noise_val > terrain_noise_threshold)
+            {
+                terrain[y * terrain_width + x] = 1;
+            }
+            else
+            {
+                terrain[y * terrain_width + x] = 0;
+            }
+
+        }
+    }
 
     player: Player = .{ pos = .{100, 100}, size = .{-1, 100}, velocity = 0 };
     player.size.x = player.size.y * resources.ship_texture.width / resources.ship_texture.height; // size is driven by height
