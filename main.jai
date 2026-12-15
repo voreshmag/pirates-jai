@@ -18,17 +18,18 @@ Player :: struct
 Settings :: struct 
 {
     acceleration: float32 = 25;
-    deacceleration: float32 = 50;
-    max_speed: float32 = 50;
-    max_angular_velocity: float32 = PI / 8;
-    angular_acceleration: float32 = PI / 8;
-    angular_deacceleration: float32 = PI / 4;
+    deacceleration: float32 = 35;
+    max_speed: float32 = 75;
+    max_angular_velocity: float32 = PI / 12.0;
+    angular_acceleration: float32 = PI / 12.0;
+    angular_deacceleration: float32 = PI / 2.0;
 }
 
 Resources :: struct
 {
     ship_texture: Texture;
     sand_tileset: [16] Texture;
+    water_tile: Texture;
 }
 
 get_rotated_vertices :: (origin: Vector2, size: Vector2, angle: float32) -> Vector2, Vector2, Vector2, Vector2 
@@ -68,6 +69,9 @@ get_terrain_has_tile :: (terrain: []int, width: int, height: int, x: int, y: int
 load_resource :: (resources: *Resources)
 {
     texture_loaded := texture_load_from_file(*resources.ship_texture, "kenney_piratepack/PNG/Retina/Ships/ship (1).png", srgb = false, build_mipmaps = false);
+    assert(texture_loaded);
+
+    texture_loaded = texture_load_from_file(*resources.water_tile, "kenney_piratepack/PNG/Default size/Tiles/tile_73.png", srgb = false, build_mipmaps = false);
     assert(texture_loaded);
 
     // Tileset:
@@ -227,6 +231,23 @@ main :: ()
        
         // DRAW_TILESET
         tile_size :: 50;
+
+        // TODO: islands creation
+        // TODO: islands colliders
+                
+        set_shader_for_images(*resources.water_tile);
+        for y: 0..terrain_height - 1
+        {
+            for x: 0..terrain_width - 1
+            {
+                immediate_quad(
+                    cast(float) x * tile_size, 
+                    cast(float) y * tile_size, 
+                    cast(float) x * tile_size + tile_size, 
+                    cast(float) y * tile_size + tile_size, 
+                    .{ 1, 1, 1, 1 });
+            }
+        }
 
         for y: 0..terrain_height - 1
         {
