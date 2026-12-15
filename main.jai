@@ -23,6 +23,12 @@ Cannon_Ball :: struct
     duration: float32;
 }
 
+Splash_Circle :: struct
+{
+    pos: Vector2;
+    duration: float32;
+}
+
 Settings :: struct
 {
     // player
@@ -34,9 +40,12 @@ Settings :: struct
     angular_deacceleration: float32 = PI / 6.0;
 
     // cannon balls
-    cannon_ball_duration: float32 = 1.0;
+    cannon_ball_duration: float32 = 1;
     cannon_ball_velocity: float32 = 100;
     cannon_ball_size: float32 = 15;
+
+    splash_circle_duration: float32 = 0.5;
+    splash_circle_size: float32 = 20;
 }
 
 Resources :: struct
@@ -45,6 +54,7 @@ Resources :: struct
     sand_tileset: [16] Texture;
     water_tile: Texture;
     cannon_ball: Texture;
+    splash_circle: Texture;
 }
 
 get_rotated_vertices :: (origin: Vector2, size: Vector2, angle: float32) -> Vector2, Vector2, Vector2, Vector2 
@@ -90,6 +100,9 @@ load_resource :: (resources: *Resources)
     assert(texture_loaded);
 
     texture_loaded = texture_load_from_file(*resources.cannon_ball, "kenney_piratepack/PNG/Retina/Ship parts/cannonBall.png", srgb = false, build_mipmaps = false);
+    assert(texture_loaded);
+
+    texture_loaded = texture_load_from_file(*resources.splash_circle, "kenney_particle-pack/PNG (Transparent)/circle_03.png", srgb = false, build_mipmaps = false);
     assert(texture_loaded);
 
     // Tileset:
@@ -177,6 +190,12 @@ main :: ()
     for *cannon_ball : cannon_balls_pool
     {
         cannon_ball.duration = -1;
+    }
+
+    splash_circles_pool: [32]Splash_Circle;
+    for *splash_circle : splash_circles_pool
+    {
+        splash_circle.duration = -1;
     }
 
     curr_time: float64 = get_current_time_in_seconds();
@@ -346,6 +365,36 @@ main :: ()
             }
         }
         // DRAW_TILESET
+        
+        // DRAW SPLASH CIRCLES
+        {
+            set_shader_for_images(*resources.splash_circle);
+
+            for *splash_circle : splash_circles_pool
+            {
+                if (splash_circle.duration >= 0)
+                {
+                    splash_circle.duration += delta_time;
+                    normalized_dur := splash_circle.duration / settings.splash_circle_duration;
+                    if (normalized_dur < 1.0)
+                    {
+                        size := settings.splash_circle_size * sin(normalized_dur * PI / 2);
+                        
+                        immediate_quad(
+                            splash_circle.pos.x - size / 2,
+                            splash_circle.pos.y - size / 2,
+                            splash_circle.pos.x + size / 2,
+                            splash_circle.pos.y + size / 2,
+                            .{ 1, 1, 1, 1 });
+                    }
+                    else
+                    {
+                        splash_circle.duration = -1;
+                    }
+                }
+            }
+        }
+        // DRAW SPLASH CIRCLES
 
         // DRAW CANNON BALLS
         {
@@ -371,6 +420,15 @@ main :: ()
                     else
                     {
                         cannon_ball.duration = -1;
+
+                        for *splash_circle : splash_circles_pool
+                        {
+                            if (splash_circle.duration == -1)
+                            {
+                                splash_circle.duration = 0;
+                                splash_circle.pos = cannon_ball.pos;
+                            }
+                        }
                     }
                 }
             }
