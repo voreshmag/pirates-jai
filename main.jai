@@ -16,14 +16,27 @@ Player :: struct
     angular_velocity: float32;
 }
 
-Settings :: struct 
+Cannon_Ball :: struct
 {
+    pos: Vector2;
+    dir: Vector2;
+    duration: float32;
+}
+
+Settings :: struct
+{
+    // player
     acceleration: float32 = 25;
     deacceleration: float32 = 35;
-    max_speed: float32 = 75;
+    max_speed: float32 = 75; // TODO: rename to max_velocity
     max_angular_velocity: float32 = PI / 8.0;
     angular_acceleration: float32 = PI / 8.0;
     angular_deacceleration: float32 = PI / 6.0;
+
+    // cannon balls
+    cannon_ball_duration: float32 = 1.0;
+    cannon_ball_velocity: float32 = 100;
+    cannon_ball_size: float32 = 15;
 }
 
 Resources :: struct
@@ -31,6 +44,7 @@ Resources :: struct
     ship_texture: Texture;
     sand_tileset: [16] Texture;
     water_tile: Texture;
+    cannon_ball: Texture;
 }
 
 get_rotated_vertices :: (origin: Vector2, size: Vector2, angle: float32) -> Vector2, Vector2, Vector2, Vector2 
@@ -75,6 +89,9 @@ load_resource :: (resources: *Resources)
     texture_loaded = texture_load_from_file(*resources.water_tile, "kenney_piratepack/PNG/Retina/Tiles/tile_73.png", srgb = false, build_mipmaps = false);
     assert(texture_loaded);
 
+    texture_loaded = texture_load_from_file(*resources.cannon_ball, "kenney_piratepack/PNG/Retina/Ship parts/cannonBall.png", srgb = false, build_mipmaps = false);
+    assert(texture_loaded);
+
     // Tileset:
     //  0:00  1:00  2:00  3:00
     //    00    10    01    11
@@ -116,6 +133,9 @@ main :: ()
     window := create_window(800, 600, "hello");
     assert(window != WT.INVALID_WINDOW);
 
+    saved: Saved_Window_Info;
+    toggle_fullscreen(window, true, *saved);
+
     set_render_target(window);
 
     font := load_font("", "Roboto-Regular.ttf", 28);
@@ -153,6 +173,12 @@ main :: ()
     player: Player = .{ pos = .{100, 100}, size = .{-1, 100}, velocity = 0 };
     player.size.x = player.size.y * resources.ship_texture.width / resources.ship_texture.height; // size is driven by height
 
+    cannon_balls_pool: [32]Cannon_Ball;
+    for *cannon_ball : cannon_balls_pool
+    {
+        cannon_ball.duration = -1;
+    }
+
     curr_time: float64 = get_current_time_in_seconds();
     last_time: float64 = 0;
     delta_time: float32 = 0;
@@ -167,12 +193,26 @@ main :: ()
         
         for events_this_frame 
         {
-            if it.type == .QUIT
+            if it.type == .KEYBOARD && it.key_code == .ESCAPE
             {
                 return;
             }
         }
                 
+        if input_button_states[Key_Code.SPACEBAR] & .START
+        {
+            for *cannon_ball : cannon_balls_pool
+            {
+                if (cannon_ball.duration == -1)
+                {
+                    cannon_ball.pos = player.pos;
+                    cannon_ball.dir = .{ player.dir.y, -player.dir.x }; // or -y, x for another side
+                    cannon_ball.duration = 0;
+                    break;
+                }
+            }
+        }
+
         if input_button_states[Key_Code.ARROW_UP] & .DOWN || input_button_states[#char "W"] & .DOWN
         {
             player.velocity += settings.acceleration * delta_time;
@@ -306,6 +346,36 @@ main :: ()
             }
         }
         // DRAW_TILESET
+
+        // DRAW CANNON BALLS
+        {
+            set_shader_for_images(*resources.cannon_ball);
+            for *cannon_ball : cannon_balls_pool
+            {
+                if (cannon_ball.duration != -1.0)
+                {
+                    cannon_ball.duration += delta_time;
+                    normalized_dur := cannon_ball.duration / settings.cannon_ball_duration;
+                    if (normalized_dur < 1.0)
+                    {
+                        size := settings.cannon_ball_size * cos(normalized_dur * PI / 4 /* don't want to scale to 0 */);
+                        cannon_ball.pos += normalize(cannon_ball.dir) * delta_time * settings.cannon_ball_velocity;
+                        
+                        immediate_quad(
+                            cannon_ball.pos.x - size / 2,
+                            cannon_ball.pos.y - size / 2,
+                            cannon_ball.pos.x + size / 2,
+                            cannon_ball.pos.y + size / 2,
+                            .{ 1, 1, 1, 1 });
+                    }
+                    else
+                    {
+                        cannon_ball.duration = -1;
+                    }
+                }
+            }
+        }
+        // DRAW CANNON BALLS
 
         // DRAW SHIP
         set_shader_for_images(*resources.ship_texture);
