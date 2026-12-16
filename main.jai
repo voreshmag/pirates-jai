@@ -53,13 +53,12 @@ Resources :: struct
 {
     ship_texture: Texture;
     sand_tileset: [16] Texture;
+    sand_tileset_collisions: [16] Bitmap;
+    sand_tileset_collisions_debug: [16] Texture;
     water_tile: Texture;
     cannon_ball: Texture;
     splash_circle: Texture;
     gradient_line: Texture;
-
-    debug_bitmap: Bitmap;
-    debug_bitmap_tex: Texture;
 }
 
 get_rotated_vertices :: (origin: Vector2, size: Vector2, angle: float32) -> Vector2, Vector2, Vector2, Vector2 
@@ -104,7 +103,7 @@ get_collision_bitmap :: (collision_bitmap : *Bitmap, source_path : string)
     assert(bitmap_loaded);
 
     {
-        height_bitmap_resolution : s32 = 16;
+        height_bitmap_resolution : s32 = 8;
         bitmap_alloc(collision_bitmap, height_bitmap_resolution, height_bitmap_resolution, .R8);
         kernel_w := tile_bitmap.width / height_bitmap_resolution;
         kernel_h := tile_bitmap.height / height_bitmap_resolution;
@@ -121,9 +120,17 @@ get_collision_bitmap :: (collision_bitmap : *Bitmap, source_path : string)
                 {
                     for k_x: 0..kernel_w - 1
                     {
-                        k_i := ((original_y + k_y) * tile_bitmap.width + (original_x + k_x)) * 4;
-                        alpha := tile_bitmap.data[k_i + 3];
-                        avg += alpha;
+                        color_components_count := cast(s32) tile_bitmap.format; // TODO: may not be correct
+                        k_i := ((original_y + k_y) * tile_bitmap.width + (original_x + k_x)) * color_components_count;
+                        if (color_components_count == 4)
+                        {
+                            alpha := tile_bitmap.data[k_i + 3];
+                            avg += alpha;
+                        }
+                        else
+                        {
+                            avg += 255;
+                        }
                     }
                 }
                 avg /= kernel_w * kernel_h;
@@ -191,12 +198,12 @@ load_resource :: (resources: *Resources)
     {
         texture_loaded = texture_load_from_file(*resources.sand_tileset[i], path, srgb = false, build_mipmaps = false);
         assert(texture_loaded);
+    
+        // https://info.sonicretro.org/SPG:Solid_Tiles
+        // build height arrays
+        get_collision_bitmap(*resources.sand_tileset_collisions[i], path);
+        texture_load_from_bitmap(*resources.sand_tileset_collisions_debug[i], *resources.sand_tileset_collisions[i]);
     }
-
-    // https://info.sonicretro.org/SPG:Solid_Tiles
-    // build height arrays
-    get_collision_bitmap(*resources.debug_bitmap, "kenney_piratepack/PNG/Retina/Tiles/tile_01.png");
-    texture_load_from_bitmap(*resources.debug_bitmap_tex, *resources.debug_bitmap);
 }
 
 main :: () 
@@ -407,6 +414,7 @@ main :: ()
                     | (left_bot  << 0);
 
                 set_shader_for_images(*resources.sand_tileset[lookup_index]);
+                // set_shader_for_images(*resources.sand_tileset_collisions_debug[lookup_index]); // TODO: debug display of collisions
 
                 alpha := 1.0;
                 if lookup_index == 0 || lookup_index == 5 || lookup_index == 10
@@ -550,23 +558,6 @@ main :: ()
         text_height := get_baseline_height(font);
         draw_text(font, win_width - text_padding - text_width, win_height - text_padding - text_height, text_str);
         // DRAW DEBUG TEXTS 
-        
-        // DEBUG
-        set_shader_for_images(*resources.debug_bitmap_tex);
-        immediate_quad(
-            500, 
-            500, 
-            600, 
-            600, 
-            .{ 1, 1, 1, 1 });
-        set_shader_for_images(*resources.sand_tileset[2]);
-        immediate_quad(
-            500 + 100, 
-            500, 
-            600 + 100, 
-            600, 
-            .{ 1, 1, 1, 1 });
-        // DEBUG
 
         swap_buffers(window);
         
