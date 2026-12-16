@@ -6,6 +6,7 @@
 #import "Extensions/Linear";
 #import "Extensions/Time";
 #import "Extensions/Noise";
+#import "Extensions/Image";
 
 Player :: struct 
 {
@@ -56,6 +57,9 @@ Resources :: struct
     cannon_ball: Texture;
     splash_circle: Texture;
     gradient_line: Texture;
+
+    debug_bitmap: Bitmap;
+    debug_bitmap_tex: Texture;
 }
 
 get_rotated_vertices :: (origin: Vector2, size: Vector2, angle: float32) -> Vector2, Vector2, Vector2, Vector2 
@@ -90,6 +94,51 @@ get_terrain_has_tile :: (terrain: []int, width: int, height: int, x: int, y: int
     }
 
     return terrain[y * width + x];
+}
+
+get_collision_bitmap :: (collision_bitmap : *Bitmap, source_path : string)
+{
+    tile_bitmap: Bitmap;
+    bitmap_loaded := bitmap_load(*tile_bitmap, source_path);
+    defer deinit(*tile_bitmap);
+    assert(bitmap_loaded);
+
+    {
+        height_bitmap_resolution : s32 = 16;
+        bitmap_alloc(collision_bitmap, height_bitmap_resolution, height_bitmap_resolution, .R8);
+        kernel_w := tile_bitmap.width / height_bitmap_resolution;
+        kernel_h := tile_bitmap.height / height_bitmap_resolution;
+        for y: 0..height_bitmap_resolution - 1
+        {
+            for x: 0..height_bitmap_resolution - 1
+            { 
+                i := y * height_bitmap_resolution + x;
+                original_x := x * kernel_w;
+                original_y := y * kernel_h;
+
+                avg := 0;
+                for k_y: 0..kernel_h - 1
+                {
+                    for k_x: 0..kernel_w - 1
+                    {
+                        k_i := ((original_y + k_y) * tile_bitmap.width + (original_x + k_x)) * 4;
+                        alpha := tile_bitmap.data[k_i + 3];
+                        avg += alpha;
+                    }
+                }
+                avg /= kernel_w * kernel_h;
+
+                if avg > 255 / 2
+                {
+                    collision_bitmap.data[i] = 255;
+                }
+                else
+                {
+                    collision_bitmap.data[i] = 0;
+                }
+            }
+        }
+    }
 }
 
 load_resource :: (resources: *Resources)
@@ -143,6 +192,11 @@ load_resource :: (resources: *Resources)
         texture_loaded = texture_load_from_file(*resources.sand_tileset[i], path, srgb = false, build_mipmaps = false);
         assert(texture_loaded);
     }
+
+    // https://info.sonicretro.org/SPG:Solid_Tiles
+    // build height arrays
+    get_collision_bitmap(*resources.debug_bitmap, "kenney_piratepack/PNG/Retina/Tiles/tile_01.png");
+    texture_load_from_bitmap(*resources.debug_bitmap_tex, *resources.debug_bitmap);
 }
 
 main :: () 
@@ -312,7 +366,7 @@ main :: ()
         update_window(window);
 
         clear_render_target(0.1, 0.1, 0.15, 1);
-       
+
         // DRAW_TILESET
         tile_size :: 50;
 
@@ -496,6 +550,23 @@ main :: ()
         text_height := get_baseline_height(font);
         draw_text(font, win_width - text_padding - text_width, win_height - text_padding - text_height, text_str);
         // DRAW DEBUG TEXTS 
+        
+        // DEBUG
+        set_shader_for_images(*resources.debug_bitmap_tex);
+        immediate_quad(
+            500, 
+            500, 
+            600, 
+            600, 
+            .{ 1, 1, 1, 1 });
+        set_shader_for_images(*resources.sand_tileset[2]);
+        immediate_quad(
+            500 + 100, 
+            500, 
+            600 + 100, 
+            600, 
+            .{ 1, 1, 1, 1 });
+        // DEBUG
 
         swap_buffers(window);
         
